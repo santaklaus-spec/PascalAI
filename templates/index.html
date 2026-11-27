@@ -1,0 +1,86 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PascalAi</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script></head>
+
+<body>
+    <h1>PascalAi</h1>
+
+    <p>Умный помощник по программированию на Pascal.</p>
+
+    <h2>Решение задач</h2>
+
+    <input
+    type="file"
+    id="photo"
+    accept="image/*"
+    capture="environment"
+>
+
+    <br><br>
+
+    <button id="solveButton">Решить задачу</button>
+
+    <p id="message"></p>
+
+    <img id="preview" width="300" style="display:none;">
+
+    
+<script>
+    const photo = document.getElementById("photo");
+    const preview = document.getElementById("preview");
+    const solveButton = document.getElementById("solveButton");
+    const message = document.getElementById("message");
+
+    photo.addEventListener("change", function() {
+        const file = photo.files[0];
+
+        if (file) {
+            preview.src = URL.createObjectURL(file);
+            preview.style.display = "block";
+        }
+    });
+
+    solveButton.addEventListener("click", async function() {
+        const file = photo.files[0];
+
+        if (!file) {
+            message.textContent = "Сначала выбери фотографию задания!";
+            return;
+        }
+
+        message.textContent = "ИИ читает фотографию и решает задачу...";
+        solveButton.disabled = true;
+
+        try {
+            const formData = new FormData();
+            formData.append("photo", file);
+
+            const response = await fetch("/solve", {
+                method: "POST",
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error || "Ошибка сервера");
+            }
+
+            message.innerHTML = marked.parse(result.answer);
+
+        } catch (error) {
+            message.textContent = "Ошибка: " + error.message;
+        } finally {
+            solveButton.disabled = false;
+        }
+    });
+</script>
+
+</body>
+</html>
