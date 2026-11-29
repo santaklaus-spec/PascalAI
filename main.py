@@ -1,13 +1,15 @@
 
 from flask import Flask, render_template, request, jsonify
-import json
+import os
 import base64
-import urllib.request
+from google import genai
+from google.genai import types
 
 app = Flask(__name__)
 
-OLLAMA_URL = "http://localhost:11434/api/chat"
-MODEL = "qwen3.5:4b"
+client = genai.Client(
+    api_key=os.environ.get("GEMINI_API_KEY")
+)
 
 
 @app.route("/")
@@ -23,56 +25,33 @@ def solve():
         return jsonify({"error": "Сначала выбери фотографию!"}), 400
 
     try:
-        image_data = base64.b64encode(
-            photo.read()
-        ).decode("utf-8")
+        image_data = photo.read()
 
-        request_data = {
-            "model": MODEL,
-            "messages": [
-                {
-                    "role": "user",
-                    "content": (
-                        "Прочитай условие задачи на изображении. "
-                        "Реши её на языке Free Pascal. "
-                        "Сначала покажи полный код программы "
-                        "в блоке ```pascal. "
-                        "Все переменные объявляй до begin. "
-                        "Используй правильный синтаксис Free Pascal. "
-                        "Затем дай краткое пошаговое объяснение "
-                        "на русском языке. "
-                        "Если текст на изображении неразборчив, "
-                        "сообщи об этом."
-                    ),
-                    "images": [image_data]
-                }
-            ],
-            "think": False,
-            "stream": False,
-            "options": {
-                "temperature": 0,
-                "num_predict": 1000
-            }
-        }
-
-        ollama_request = urllib.request.Request(
-            OLLAMA_URL,
-            data=json.dumps(request_data).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST"
+        prompt = (
+            "Прочитай условие задачи на изображении. "
+            "Реши её на языке Free Pascal. "
+            "Сначала покажи полный код программы "
+            "в блоке ```pascal. "
+            "Все переменные объявляй до begin. "
+            "Используй правильный синтаксис Free Pascal. "
+            "Затем дай краткое пошаговое объяснение "
+            "на русском языке. "
+            "Если текст на изображении неразборчив, "
+            "сообщи об этом."
         )
 
-        with urllib.request.urlopen(
-            ollama_request,
-            timeout=180
-        ) as response:
-            result = json.loads(
-                response.read().decode("utf-8")
-            )
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=[
+                types.Part.from_text(text=prompt),
+                types.Part.from_bytes(
+                    data=image_data,
+                    mime_type=photo.mimetype or "image/jpeg"
+                )
+            ]
+        )
 
-        answer = result["message"]["content"]
-
-        return jsonify({"answer": answer})
+        return jsonify({"answer": response.text})
 
     except Exception as error:
         return jsonify({"error": str(error)}), 500
