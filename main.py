@@ -14,10 +14,6 @@ client = genai.Client(
 )
 
 
-@app.route("/")
-def home():
-    return render_template("index.html")
-
 
 @app.route("/solve", methods=["POST"])
 def solve():
@@ -28,16 +24,14 @@ def solve():
 
     try:
         image = Image.open(photo.stream)
+        image.thumbnail((1600, 1600))
 
-image.thumbnail((1600, 1600))
+        if image.mode != "RGB":
+            image = image.convert("RGB")
 
-if image.mode != "RGB":
-    image = image.convert("RGB")
-
-buffer = BytesIO()
-image.save(buffer, format="JPEG", quality=80)
-
-image_data = buffer.getvalue()
+        buffer = BytesIO()
+        image.save(buffer, format="JPEG", quality=80)
+        image_data = buffer.getvalue()
 
         prompt = (
             "Прочитай условие задачи на изображении. "
@@ -68,7 +62,5 @@ image_data = buffer.getvalue()
     except Exception as error:
         return jsonify({"error": str(error)}), 500
 
-
-if __name__ == "__main__":
     print("PascalAi запущен!")
     app.run(host="127.0.0.1", port=5000, debug=True)
