@@ -1,7 +1,6 @@
 
 from flask import Flask, render_template, request, jsonify
 import os
-import base64
 from google import genai
 from google.genai import types
 from PIL import Image
@@ -13,6 +12,10 @@ client = genai.Client(
     api_key=os.environ.get("GEMINI_API_KEY")
 )
 
+
+@app.route("/")
+def home():
+    return render_template("index.html")
 
 
 @app.route("/solve", methods=["POST"])
@@ -62,5 +65,7 @@ def solve():
     except Exception as error:
         return jsonify({"error": str(error)}), 500
 
+
+if __name__ == "__main__":
     print("PascalAi запущен!")
     app.run(host="127.0.0.1", port=5000, debug=True)
