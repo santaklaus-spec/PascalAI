@@ -4,6 +4,8 @@ import os
 import base64
 from google import genai
 from google.genai import types
+from PIL import Image
+from io import BytesIO
 
 app = Flask(__name__)
 
@@ -25,7 +27,17 @@ def solve():
         return jsonify({"error": "Сначала выбери фотографию!"}), 400
 
     try:
-        image_data = photo.read()
+        image = Image.open(photo.stream)
+
+image.thumbnail((1600, 1600))
+
+if image.mode != "RGB":
+    image = image.convert("RGB")
+
+buffer = BytesIO()
+image.save(buffer, format="JPEG", quality=80)
+
+image_data = buffer.getvalue()
 
         prompt = (
             "Прочитай условие задачи на изображении. "
@@ -46,7 +58,7 @@ def solve():
                 types.Part.from_text(text=prompt),
                 types.Part.from_bytes(
                     data=image_data,
-                    mime_type=photo.mimetype or "image/jpeg"
+                    mime_type="image/jpeg"
                 )
             ]
         )
