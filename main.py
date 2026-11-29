@@ -27,7 +27,7 @@ def solve():
 
     try:
         image = Image.open(photo.stream)
-        image.thumbnail((1600, 1600))
+        image.thumbnail((1024, 1024))
 
         if image.mode != "RGB":
             image = image.convert("RGB")
